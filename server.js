@@ -1,25 +1,25 @@
 const express = require('express');
 const cors = require('cors');
 const { Pool } = require('pg');
+require('dotenv').config(); // Cargar variables del archivo .env
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Conexión a PostgreSQL
+// Conexión a PostgreSQL en Neon
 const pool = new Pool({
-  host: "localhost",
-  user: "postgres",
-  password: "Jdmm10__",
-  database: "PosgreIMC",
-  port: 5432
+  connectionString: process.env.DATABASE_URL,
+  ssl: {
+    rejectUnauthorized: false
+  }
 });
 
 // Verificar conexión
 (async () => {
   try {
     await pool.connect();
-    console.log('Conectado a PostgreSQL');
+    console.log('Conectado a PostgreSQL en Neon');
   } catch (err) {
     console.error('Error de conexión a PostgreSQL:', err.message);
     process.exit(1);
@@ -36,12 +36,10 @@ app.post('/imc', async (req, res) => {
   try {
     const { cc, nombre, apellido, edad, genero, peso, altura } = req.body;
 
-    // Validación básica
     if (!cc || !nombre || !apellido || !edad || !genero || !peso || !altura) {
       return res.status(400).json({ error: 'Faltan datos obligatorios' });
     }
 
-    // Insertar sin el IMC porque lo calcula el trigger
     const result = await pool.query(
       `INSERT INTO registros_imc (cc, nombre, apellido, edad, genero, peso, altura)
        VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -70,7 +68,7 @@ app.get('/imc', async (req, res) => {
 });
 
 // Iniciar servidor
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Servidor corriendo en http://localhost:${PORT}`);
+  console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
 });
